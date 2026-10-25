@@ -3920,7 +3920,7 @@ async function initRevisiPickingSlipOnce() {
         tujuan           : newTujuan,
         nama_customer    : newCustomer || null,
         no_so            : newNoSo    || null,
-        gudang_tujuan    : newGudang  || null,
+        gudang_tujuan    : newTujuan === 'pindah_lokasi' ? (newGudang || null) : null,
         catatan          : newCatatan || null,
         updated_at       : new Date().toISOString(),
         last_edited_by   : operatorDisplayName,
@@ -8525,7 +8525,8 @@ try {
       tujuan,
       nama_customer:  namaCustomer || null,
       no_so:          noSo || null,
-      gudang_tujuan:  gudangTujuan || null,
+      // Gudang tujuan hanya relevan untuk PINDAH LOKASI
+      gudang_tujuan:  tujuan === 'pindah_lokasi' ? (gudangTujuan || null) : null,
       catatan:        catatan || null
     };
 
@@ -8691,7 +8692,7 @@ try {
       tujuan:         psTujuanSelect ? psTujuanSelect.value : '',
       nama_customer:  psNamaCustomerInput ? psNamaCustomerInput.value.trim() : null,
       no_so:          psNoSoInput ? psNoSoInput.value.trim() : null,
-      gudang_tujuan:  psGudangSelect ? psGudangSelect.value : null,
+      gudang_tujuan:  (psTujuanSelect && psTujuanSelect.value === 'pindah_lokasi' && psGudangSelect) ? (psGudangSelect.value || null) : null,
       catatan:        psCatatanInput ? psCatatanInput.value.trim() : null
     };
     writePickingSlipToWindow(_submitWin, noDoc, headerForPrint, psDetails);
@@ -8759,6 +8760,8 @@ try {
         if (psRowGudangTujuan) {
           psRowGudangTujuan.style.display = tujuan === 'pindah_lokasi' ? 'flex' : 'none';
         }
+        // Kosongkan gudang tujuan jika bukan PINDAH LOKASI (agar nilai tersembunyi tidak ikut tersimpan)
+        if (tujuan !== 'pindah_lokasi' && psGudangSelect) psGudangSelect.value = '';
       });
       psTujuanSelect.dispatchEvent(new Event('change'));
     }
@@ -12140,10 +12143,17 @@ function writePickingSlipToWindow(win, noDoc, header, detail) {
       return;
     }
 
-    const rows = Array.isArray(data) ? data : [];
+    // Hanya tampilkan item yang punya saldo (awal/akhir) atau transaksi dalam rentang tanggal
+    const LM_NUM_KEYS = [
+      'saldo_awal','awal','abf','dari_lokasi_lain','chiller','retur','jual',
+      'pindah_lokasi','reprocess','selisih','rusak','digabung','gabungan','saldo_akhir'
+    ].flatMap(k => [k + '_ekor', k + '_kg']);
+    const lmIsNonZero = (v) => Math.abs(Number(v ?? 0)) > 0.000001;
+    const allRows = Array.isArray(data) ? data : [];
+    const rows = allRows.filter(r => LM_NUM_KEYS.some(k => lmIsNonZero(r[k])));
     lmLastRows = rows;
     if (rows.length === 0) {
-      lmSetStatus('Tidak ada data untuk rentang tanggal ini.', '');
+      lmSetStatus('Tidak ada item dengan saldo atau transaksi untuk rentang tanggal ini.', '');
       return;
     }
 
@@ -12313,7 +12323,7 @@ function writePickingSlipToWindow(win, noDoc, header, detail) {
 
     lmTableEl.style.display = 'table';
     if (lmBtnExportEl) lmBtnExportEl.style.display = '';
-    lmSetStatus(`Sukses: ${rows.length.toLocaleString()} item.`, 'success');
+    lmSetStatus(`Sukses: ${rows.length.toLocaleString()} item (item tanpa saldo & transaksi disembunyikan).`, 'success');
   }
 
   // Export Excel laporan mutasi
