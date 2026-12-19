@@ -13250,7 +13250,7 @@ function writePickingSlipToWindow(win, noDoc, header, detail) {
   </div>
 </div>
 
-<!-- ===== Pilihan customer dari master_customer (picking slip) — ditambahkan 06/10/2026 ===== -->
+<!-- ===== Pilihan customer dari master_customer (picking slip, receipt retur, revisi PS) — ditambahkan 06/10/2026, diperluas 19/12/2026 ===== -->
 <style>
   .ps-cust-dd{position:absolute;left:0;right:0;top:100%;z-index:1000;margin-top:2px;max-height:300px;overflow-y:auto;
     background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.15);font-size:14px;}
@@ -13279,8 +13279,12 @@ function writePickingSlipToWindow(win, noDoc, header, detail) {
 </style>
 <script>
 (function () {
-  const input = document.getElementById('ps-nama-customer');
-  if (!input || typeof sb === 'undefined') return;
+  if (typeof sb === 'undefined') return;
+  // Daftar customer dipakai bersama oleh semua kolom (cache 5 menit)
+  let list = [], loadedAt = 0, loading = null;
+  function initCustomerPicker(inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
   input.setAttribute('autocomplete', 'off');
   const field = input.parentElement;
   if (getComputedStyle(field).position === 'static') field.style.position = 'relative';
@@ -13288,7 +13292,7 @@ function writePickingSlipToWindow(win, noDoc, header, detail) {
   dd.className = 'ps-cust-dd'; dd.style.display = 'none';
   field.appendChild(dd);
 
-  let list = [], loadedAt = 0, loading = null, shown = [], activeIdx = -1, addVisible = false;
+  let shown = [], activeIdx = -1, addVisible = false;
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const esc  = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -13475,6 +13479,9 @@ function writePickingSlipToWindow(win, noDoc, header, detail) {
   }
   input.addEventListener('blur', () => setTimeout(() => { hide(); validate(); }, 150));
   input.addEventListener('input', e => { if (e.isTrusted) { warn.style.display = 'none'; input.style.borderColor = ''; } });
+  }
+  // Picking slip, Receipt slip (retur), Revisi picking slip
+  ['ps-nama-customer', 'rs-pelanggan', 'rvps-he-customer'].forEach(initCustomerPicker);
 })();
 </script>
 <!-- ===== akhir blok pilihan customer ===== -->
